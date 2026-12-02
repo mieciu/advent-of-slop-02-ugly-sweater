@@ -172,6 +172,12 @@ main {
   border-radius: 16px;
   overflow: hidden;
 }
+.view,
+.desk button {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
 .view {
   position: relative;
   background: #ae7843;

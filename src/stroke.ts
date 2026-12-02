@@ -101,6 +101,8 @@ export function strokeControl(
     );
   }
   svg.onpointerdown = (e) => {
+    if (!e.isPrimary || e.button !== 0) return;
+    e.preventDefault();
     const p = where(e),
       q = track.getPointAtLength(fraction * length);
     if (Math.hypot(p.x - q.x, p.y - q.y) > 21) {

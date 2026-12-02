@@ -604,6 +604,8 @@ export function createWorkbench(host: HTMLElement) {
     py = 0;
   const clamp = T.MathUtils.clamp;
   canvas.onpointerdown = (e) => {
+    if (!e.isPrimary || e.button !== 0) return;
+    e.preventDefault();
     dragging = true;
     px = e.clientX;
     py = e.clientY;
