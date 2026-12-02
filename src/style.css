@@ -708,3 +708,164 @@ dialog li {
     font-size: 16px;
   }
 }
+.workshop-tools,
+.decisions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.workshop-tools button,
+#controls button {
+  padding: 9px 13px;
+  border: 1px solid #bdc5b7;
+  border-radius: 7px;
+  background: #fffdf6;
+  font-size: 14px;
+}
+.workshop-tools .save {
+  flex-basis: 100%;
+  justify-content: flex-end;
+}
+.workshop-tools {
+  justify-content: flex-end;
+  max-width: 230px;
+}
+#controls #restart {
+  background: #913b31;
+  color: white;
+}
+#controls h2 {
+  margin-top: 0;
+}
+#controls li {
+  margin: 10px 0;
+}
+.view .look,
+.view:has(.stroke:not([hidden])) .look {
+  display: block;
+  bottom: auto;
+  left: auto;
+  top: 14px;
+  right: 14px;
+  pointer-events: auto;
+  font-size: 14px;
+  min-height: 40px;
+}
+.view .look[hidden] {
+  display: none;
+}
+.stroke {
+  inset: 0;
+  width: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+.stroke > svg {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+  pointer-events: auto;
+  filter: drop-shadow(0 1px 3px #24190ddd);
+}
+.stroke .track {
+  stroke: #fff1cf;
+  stroke-width: 2.5;
+  stroke-dasharray: 2 4;
+}
+.stroke .handle {
+  fill: #ffd56a;
+  stroke: #43381f;
+  stroke-width: 1.6;
+}
+.stroke .target {
+  stroke: #fff9dd;
+  fill: #21463299;
+  stroke-width: 2;
+}
+.stitch-dock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 17px;
+  color: #fff9e6;
+  background: #1f3a2ff5;
+  pointer-events: auto;
+}
+.stroke-name {
+  display: block;
+  font:
+    normal 21px Georgia,
+    serif;
+}
+.stroke-help {
+  font:
+    14px/1.35 "Trebuchet MS",
+    Arial,
+    sans-serif;
+  margin: 3px 0 0;
+}
+.assist {
+  border: 0;
+  border-radius: 7px;
+  padding: 12px 14px;
+  white-space: nowrap;
+  background: #f6dfa3;
+  font-weight: 700;
+  color: #21392f;
+}
+.assist svg {
+  width: 17px;
+}
+@media (max-width: 680px) {
+  .heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .workshop-tools {
+    max-width: none;
+    justify-content: flex-start;
+  }
+  .workshop-tools .save {
+    flex-basis: auto;
+  }
+  .view {
+    height: clamp(325px, 80vw, 420px);
+  }
+  .stitch-dock {
+    padding: 10px;
+    gap: 8px;
+  }
+  .stroke-name {
+    font-size: 18px;
+  }
+  .stroke-help {
+    font-size: 13px;
+  }
+  .assist {
+    padding: 11px 9px;
+    font-size: 13px;
+  }
+  .assist svg {
+    display: none;
+  }
+  .view .look {
+    top: 9px;
+    right: 9px;
+  }
+  .stroke {
+    width: auto;
+    inset: 0;
+  }
+}

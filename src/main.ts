@@ -29,12 +29,12 @@ function save() {
 const app = get("app");
 app.innerHTML = `
 <header><div class="topbar"><div class="brand"><i>${icon("yarn")}</i>Knitting Simulator</div><nav><button class="navon" id="work">${icon("needles")}Workbench</button><button id="guide">${icon("book")}Field guide</button></nav><button class="sound" id="sound" aria-label="Toggle stitch sounds"></button></div></header>
-<main><div class="heading"><div><div class="kicker"><span class="star">✳</span> WINTER SERIES <b>/</b> PROJECT 02</div><h1>The Winter Workshop<span>.</span></h1></div><div class="save" id="save"></div></div>
-<div class="desk"><section class="view"><div id="world" tabindex="0" aria-label="First-person knitting workbench. Drag to look around."></div><div class="viewtag"><span></span> FIRST PERSON</div><div class="look">${icon("mouse")} Drag to look around</div></section>
+<main><div class="heading"><div><div class="kicker"><span class="star">✳</span> WINTER SERIES <b>/</b> PROJECT 02</div><h1>The Winter Workshop<span>.</span></h1></div><div class="workshop-tools"><button id="help">How to play</button><button id="reset">Reset game</button><div class="save" id="save"></div></div></div>
+<div class="desk"><section class="view"><div id="world" tabindex="0" aria-label="First-person knitting workbench"></div><div class="viewtag"><span></span> FIRST PERSON</div><button class="look" id="look" aria-pressed="false">Look around</button></section>
 <section class="lesson" aria-label="Knitting lesson"><div class="kicker"><i></i><span id="lessonnum"></span></div><h2 id="lessonname"></h2><div class="steps" id="steps"></div><div class="directions" aria-live="polite"><div class="stepcount" id="count"></div><h3 id="action"></h3><p id="detail"></p></div><div class="moves" id="moves"></div><div id="feedback" aria-live="polite"></div><button id="demo" class="demo">${icon("eye")} Watch movement</button></section></div>
 <section class="project"><div class="sample"><canvas id="sample" width="154" height="124" aria-label="Christmas sweater pattern illustration"></canvas></div><div class="projectname"><div class="kicker">ON THE NEEDLES</div><h2>Christmas Sweater</h2><span>Miniature pullover <b>·</b> Winter colourwork</span></div><div class="meter"><div><span>Project progress</span><strong id="percent"></strong></div><progress id="progress" max="${total}"></progress></div><button id="pattern" class="pattern">${icon("book")} Pattern notes</button></section>
 <footer><span>${icon("snow")} Winter Workshop</span><span>Advent of AI Slop · Day 02</span></footer></main>
-<dialog id="dialog"><div class="dialogtop"><span class="kicker">WORKSHOP LIBRARY</span><button aria-label="Close guide" id="close">${icon("close")}</button></div><article id="notes"></article></dialog>`;
+<dialog id="controls" aria-labelledby="controltitle"><article id="controlcontent"></article></dialog><dialog id="dialog"><div class="dialogtop"><span class="kicker">WORKSHOP LIBRARY</span><button aria-label="Close guide" id="close">${icon("close")}</button></div><article id="notes"></article></dialog>`;
 const canvas = get("sample") as HTMLCanvasElement;
 const ctx = canvas.getContext("2d")!;
 for (let y = 0; y < 27; y++)
@@ -102,6 +102,7 @@ let timer = 0,
   locked = false;
 const dialog = get("dialog") as HTMLDialogElement;
 function notes(pattern: boolean) {
+  stroke.stop();
   get("notes").innerHTML =
     "<h2>" +
     (pattern ? "Pattern notes" : "Field guide") +
@@ -132,6 +133,7 @@ get("close").onclick = () => dialog.close();
 get("notes").onclick = (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>("[data-lesson]");
   if (!b) return;
+  looking = false;
   const i = Number(b.dataset.lesson);
   practice = lessons
     .slice(0, i)
@@ -141,6 +143,7 @@ get("notes").onclick = (e) => {
   render();
 };
 get("work").onclick = () => {
+  looking = false;
   practice = null;
   unlock();
   render();
@@ -183,6 +186,45 @@ get("sound").onclick = () => {
   clickSound();
 };
 soundButton();
+let looking = false;
+const controls = get("controls") as HTMLDialogElement;
+controls.addEventListener("close", () => {
+  if (!looking && (practice ?? position) < total) stroke.focus();
+});
+get("help").onclick = () => {
+  stroke.stop();
+  get("controlcontent").innerHTML =
+    '<h2 id="controltitle">How to play</h2><ol><li>Read the movement name at the bottom of the workbench.</li><li>Put your finger or mouse on the gold bead. Drag it along the dotted line until it reaches the ring. The needles move as you trace.</li><li>You can also hold the Space bar or tap <strong>Knit this step</strong> to work the movement. Each finished movement saves and opens the next one.</li></ol><p>Choose <strong>Look around</strong> to move the camera. Choose <strong>Back to knitting</strong> to pick up the yarn again.</p><button id="gotit">Got it</button>';
+  get("gotit").onclick = () => controls.close();
+  controls.showModal();
+};
+get("reset").onclick = () => {
+  stroke.stop();
+  get("controlcontent").innerHTML =
+    '<h2 id="controltitle">Start a new sweater?</h2><p>This clears your saved sweater in this browser and takes you back to the slip knot.</p><div class="decisions"><button id="keep" autofocus>Keep playing</button><button id="restart">Reset game</button></div>';
+  get("keep").onclick = () => controls.close();
+  get("restart").onclick = () => {
+    unlock();
+    position = 0;
+    practice = null;
+    looking = false;
+    scene?.resetView();
+    save();
+    controls.close();
+    render();
+  };
+  controls.showModal();
+};
+get("look").onclick = () => {
+  if (locked) return;
+  looking = !looking;
+  if (looking) {
+    stroke.hide();
+    get("world").querySelector("canvas")?.focus({ preventScroll: true });
+  }
+  render();
+  if (!looking) stroke.focus();
+};
 function render() {
   const n = practice ?? position,
     done = n === total,
@@ -233,11 +275,17 @@ function render() {
         )
         .join("");
   if (done) get("openpattern").onclick = () => notes(true);
+  get("look").hidden = done || !scene;
+  get("look").textContent = looking ? "Back to knitting" : "Look around";
+  get("look").setAttribute("aria-pressed", String(looking));
+  if (done || looking) stroke.hide();
+  else armMovement(i, step, l.steps[step]!.action, n);
+
   get("feedback").textContent = done
     ? ""
     : rep === 0
-      ? "Select the movement to practise it."
-      : "Recall the movement and select it.";
+      ? "Trace the movement on the workbench."
+      : "Test yourself by choosing the next movement.";
   get("demo").hidden = done || !scene;
   get("demo").innerHTML = icon("eye") + " Watch movement";
   get("percent").textContent = Math.floor((position / total) * 100) + "%";
@@ -256,37 +304,35 @@ function move(idx: number) {
     get("feedback").textContent = "Try again. " + l.tip;
     return;
   }
-  locked = true;
-  get("moves").classList.add("working");
+  if (looking) {
+    looking = false;
+    render();
+  }
+  stroke.focus();
   get("feedback").textContent =
     "Trace the thread at the workbench, or hold Space.";
   if (innerWidth <= 680)
     document
       .querySelector(".view")
       ?.scrollIntoView({ block: "start", behavior: "smooth" });
-  stroke.begin(
-    i,
-    step,
-    l.steps[step]!.action,
-    () => {
-      clickSound();
-      if (practice === null) {
-        position++;
-        save();
-      } else {
-        practice = locate(n + 1).i === i && n + 1 < total ? n + 1 : null;
-      }
-      timer = window.setTimeout(() => {
-        locked = false;
-        get("moves").classList.remove("working");
-        render();
-      }, 180);
-    },
-    () => {
-      unlock();
+}
+function armMovement(i: number, step: number, action: string, n: number) {
+  stroke.begin(i, step, action, () => {
+    if (locked) return;
+    locked = true;
+    clickSound();
+    if (practice === null) {
+      position++;
+      save();
+    } else {
+      practice = locate(n + 1).i === i && n + 1 < total ? n + 1 : null;
+    }
+    timer = window.setTimeout(() => {
+      locked = false;
+      get("moves").classList.remove("working");
       render();
-    },
-  );
+    }, 180);
+  });
 }
 get("moves").onclick = (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>("[data-idx]");
@@ -299,7 +345,15 @@ get("demo").onclick = () => {
   }
 };
 document.addEventListener("keydown", (e) => {
-  if (dialog.open || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (
+    controls.open ||
+    dialog.open ||
+    e.repeat ||
+    e.ctrlKey ||
+    e.metaKey ||
+    e.altKey
+  )
+    return;
   if (locked) return;
   const k = Number(e.key);
   if (k >= 1 && k <= 4)

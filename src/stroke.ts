@@ -29,9 +29,9 @@ export function strokeControl(
   overlay.className = "stroke";
   overlay.hidden = true;
   overlay.innerHTML =
-    '<div class="stroke-name"></div><svg viewBox="0 0 280 150" preserveAspectRatio="xMidYMid meet"><path class="track"/><path class="thread"/><circle class="handle" r="8"/><circle class="target" r="5"/></svg><div class="stroke-help">Drag the bead along the thread</div><div class="stroke-buttons"><button class="assist">Hold Space or press &amp; hold</button><button class="cancel" aria-label="Cancel movement">' +
-    icon("close") +
-    "</button></div>";
+    '<svg role="img" aria-label="Drag the gold bead along the dotted path to the ring" viewBox="0 0 280 150" preserveAspectRatio="xMidYMid meet"><path class="track"/><path class="thread"/><circle class="target" r="6"/><circle class="handle" r="8"/></svg><div class="stitch-dock"><div><strong class="stroke-name"></strong><p class="stroke-help">Drag the gold bead to the ring, or hold Space.</p></div><button class="assist">' +
+    icon("needles") +
+    " Knit this step</button></div>";
   host.append(overlay);
   const svg = overlay.querySelector("svg")!,
     track = svg.querySelector<SVGPathElement>(".track")!,
@@ -42,8 +42,7 @@ export function strokeControl(
     length = 0,
     raf = 0,
     drag: number | null = null,
-    finish = () => {},
-    abort = () => {};
+    finish = () => {};
   function stop() {
     cancelAnimationFrame(raf);
     raf = 0;
@@ -78,22 +77,15 @@ export function strokeControl(
     raf = requestAnimationFrame(tick);
   }
   const button = overlay.querySelector<HTMLButtonElement>(".assist")!;
-  button.onpointerdown = (e) => {
-    button.setPointerCapture(e.pointerId);
-    assist();
-  };
-  button.onpointerup = button.onpointercancel = stop;
-  const cancel = () => {
-    hide();
-    abort();
-  };
-  overlay.querySelector<HTMLButtonElement>(".cancel")!.onclick = cancel;
+  button.onclick = assist;
   window.addEventListener("keydown", (e) => {
     if (overlay.hidden || document.querySelector("dialog[open]")) return;
-    if (e.code === "Escape") {
-      cancel();
+    if (
+      e.target instanceof HTMLElement &&
+      e.target.closest("button,a") &&
+      e.target !== button
+    )
       return;
-    }
     if (e.code === "Space") {
       e.preventDefault();
       assist();
@@ -111,7 +103,11 @@ export function strokeControl(
   svg.onpointerdown = (e) => {
     const p = where(e),
       q = track.getPointAtLength(fraction * length);
-    if (Math.hypot(p.x - q.x, p.y - q.y) > 21) return;
+    if (Math.hypot(p.x - q.x, p.y - q.y) > 21) {
+      overlay.querySelector(".stroke-help")!.textContent =
+        "Start on the gold bead and follow the dotted line.";
+      return;
+    }
     drag = e.pointerId;
     svg.setPointerCapture(drag);
   };
@@ -135,16 +131,14 @@ export function strokeControl(
   };
   return {
     hide,
-    begin(
-      i: number,
-      step: number,
-      action: string,
-      done: () => void,
-      cancelled: () => void,
-    ) {
+    stop,
+    focus() {
+      button.focus({ preventScroll: true });
+    },
+    begin(i: number, step: number, action: string, done: () => void) {
       stop();
       finish = done;
-      abort = cancelled;
+
       overlay.hidden = false;
       overlay.querySelector(".stroke-name")!.textContent = action;
       const path = shapes[patterns[i]![step]!];
@@ -155,8 +149,9 @@ export function strokeControl(
       const end = track.getPointAtLength(length);
       target.setAttribute("cx", String(end.x));
       target.setAttribute("cy", String(end.y));
+      overlay.querySelector(".stroke-help")!.textContent =
+        "Drag the gold bead to the ring, or hold Space.";
       showProgress(0);
-      button.focus({ preventScroll: true });
     },
   };
 }

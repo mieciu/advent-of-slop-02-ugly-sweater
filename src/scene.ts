@@ -741,6 +741,11 @@ export function createWorkbench(host: HTMLElement) {
     pose(fraction: number) {
       manual = clamp(fraction, 0, 1);
     },
+    resetView() {
+      yaw = 0;
+      pitch = 0;
+      dragging = false;
+    },
     demonstrate() {
       started = performance.now();
       manual = null;
