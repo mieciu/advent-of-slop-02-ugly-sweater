@@ -1,4 +1,5 @@
 import * as T from "three";
+import { createKnitting } from "./knitting";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
@@ -52,8 +53,8 @@ function woodMap() {
           12 * Math.cos(knot * 0.53) * Math.exp(-knot / 25) -
           (y % 171 < 2 ? 40 : 0);
         const i = (y * 2048 + x) * 4;
-        grain.data[i] = 181 + tone;
-        grain.data[i + 1] = 119 + tone * 0.84;
+        grain.data[i] = 151 + tone;
+        grain.data[i + 1] = 104 + tone * 0.84;
         grain.data[i + 2] = 72 + tone * 0.67;
         grain.data[i + 3] = 255;
       }
@@ -151,7 +152,7 @@ export function createWorkbench(host: HTMLElement) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.14;
+  renderer.toneMappingExposure = 1.04;
   const canvas = renderer.domElement;
   canvas.style.cssText =
     "display:block;width:100%;height:100%;touch-action:none;cursor:grab";
@@ -215,7 +216,7 @@ export function createWorkbench(host: HTMLElement) {
   }
   const sky = new T.HemisphereLight("#fff2d6", "#a97556", 1.8);
   scene.add(sky);
-  const sun = new T.DirectionalLight("#fff1d2", 3.2);
+  const sun = new T.DirectionalLight("#ffebd4", 2.45);
   sun.position.set(-4, 8, -3);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -251,7 +252,7 @@ export function createWorkbench(host: HTMLElement) {
   const redKnits = stitches(48, 40);
   const sample = new T.Group();
   scene.add(sample);
-  sample.position.set(-3.65, 0.06, 1.18);
+  sample.position.set(-3.95, 0.06, 1.52);
   sample.rotation.y = -0.32;
   // A folded sample keeps the project motif visible beside the working needles.
   const clothMat = new T.MeshStandardMaterial({
@@ -292,7 +293,7 @@ export function createWorkbench(host: HTMLElement) {
     material: T.Material,
   ) {
     const ball = new T.Group();
-    ball.position.set(x, radius * 0.84, z);
+    ball.position.set(x, radius * 0.94, z);
     ball.rotation.y = angle;
     scene.add(ball);
     ball.scale.set(1.09, 0.86, 0.93);
@@ -319,7 +320,7 @@ export function createWorkbench(host: HTMLElement) {
         for (let k = 0; k <= 88; k++) {
           const t = (k / 88) * tau;
           const shift = d + 0.014 * Math.sin(t * 3 + band);
-          const outward = (1 + 0.005 * band) * radius;
+          const outward = (1 + 0.048 * band) * radius;
           const R = outward * Math.sqrt(1 - shift * shift);
           pts.push(
             axis
@@ -338,8 +339,8 @@ export function createWorkbench(host: HTMLElement) {
     return ball;
   }
   yarnBall(-2.07, -1.23, 0.87, "#cb3c45", 0.14, red);
-  yarnBall(-3.05, -2.14, 0.73, "#557662", -0.4, green);
-  yarnBall(-3.38, -0.88, 0.64, "#eee1c4", 0.4, ivory);
+  yarnBall(-3.23, -2.48, 0.73, "#557662", -0.4, green);
+  yarnBall(-3.6, -0.88, 0.64, "#eee1c4", 0.4, ivory);
   // A cream glazed mug, warm drink and tiny flecks around the rim.
   const mug = new T.Group();
   mug.position.set(3.08, 0.04, -1.63);
@@ -481,27 +482,46 @@ export function createWorkbench(host: HTMLElement) {
       sprig,
     );
   // Each needle is defined from its point to its stopper.
-  const bamboo = mat("#db9a52", 0.49),
-    tipFinish = mat("#ecc696", 0.44),
-    endFinish = mat("#714b31", 0.45);
+  const bambooGrain = canvasMap(128, 512, (ctx) => {
+    ctx.fillStyle = "#d9ad78";
+    ctx.fillRect(0, 0, 128, 512);
+    const rand = random(18);
+    for (let i = 0; i < 620; i++) {
+      const x = rand() * 128,
+        y = rand() * 512;
+      ctx.strokeStyle =
+        rand() > 0.4 ? "rgba(111,68,31,.13)" : "rgba(255,235,191,.32)";
+      ctx.lineWidth = 0.25 + rand();
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + 0.4 * rand(), y + 10 + rand() * 105);
+      ctx.stroke();
+    }
+  });
+  const bamboo = new T.MeshStandardMaterial({
+    map: bambooGrain,
+    roughness: 0.57,
+  });
+  const endFinish = mat("#714b31", 0.45);
   function needle(length: number) {
     const g = new T.Group();
     scene.add(g);
-    const tip = place(
-      new T.ConeGeometry(0.065, 0.48, 20),
-      tipFinish,
-      0,
-      0.24,
-      0,
-      g,
-    );
-    tip.rotation.z = Math.PI;
-    place(
-      new T.CylinderGeometry(0.067, 0.065, length - 0.48, 24),
+    const profile = [
+      [0, 0],
+      [0.008, 0.07],
+      [0.021, 0.17],
+      [0.038, 0.29],
+      [0.053, 0.4],
+      [0.064, 0.48],
+      [0.065, 0.55],
+      [0.067, length],
+    ];
+    mesh(
+      new T.LatheGeometry(
+        profile.map(([r, y]) => new T.Vector2(r, y)),
+        28,
+      ),
       bamboo,
-      0,
-      (length + 0.48) / 2,
-      0,
       g,
     );
     place(new T.SphereGeometry(0.101, 20, 12), endFinish, 0, length, 0, g);
@@ -510,19 +530,7 @@ export function createWorkbench(host: HTMLElement) {
   const left = needle(4.0),
     right = needle(4.0),
     up = v(0, 1, 0);
-  const working = new T.Group();
-  scene.add(working);
-  const stitchGeo = new T.TorusGeometry(0.115, 0.033, 9, 30);
-  const leftLoops = new T.InstancedMesh(stitchGeo, red, 20);
-  working.add(leftLoops);
-  const knot = new T.Mesh(new T.BufferGeometry(), red);
-  working.add(knot);
-  const bight = new T.Mesh(new T.BufferGeometry(), red);
-  working.add(bight);
-  const active = new T.Mesh(new T.TorusGeometry(0.119, 0.031, 10, 40), ivory);
-  working.add(active);
-  const lifted = new T.Mesh(stitchGeo, red);
-  working.add(lifted);
+  const drawKnitting = createKnitting(scene, left, right);
   const darning = new T.Group();
   scene.add(darning);
   const steel = new T.MeshStandardMaterial({
@@ -550,47 +558,6 @@ export function createWorkbench(host: HTMLElement) {
   eye.scale.set(0.43, 1, 1);
   const sewingYarn = new T.Mesh(new T.BufferGeometry(), red);
   scene.add(sewingYarn);
-  const ivoryTail = tube(
-    [
-      v(-3.23, 0.56, -0.63),
-      v(-2.87, 0.04, -0.23),
-      v(-2.31, 0.04, 0.05),
-      v(-1.85, 0.04, -0.07),
-      v(-1.22, 0.04, -0.2),
-      v(-0.64, 0.15, -0.28),
-      v(-0.16, 0.47, 0),
-    ],
-    0.034,
-    ivory,
-  );
-  const tail = tube(
-    [
-      v(-1.75, 0.48, -0.68),
-      v(-1.35, 0.045, -0.54),
-      v(-1.12, 0.043, -0.79),
-      v(-0.7, 0.04, -0.66),
-      v(-0.47, 0.14, -0.27),
-      v(-0.16, 0.47, 0),
-    ],
-    0.032,
-    red,
-  );
-  const strandGeo = new T.BufferGeometry();
-  const liveYarn = new T.Mesh(strandGeo, red);
-  scene.add(liveYarn);
-  const knit = new T.Group();
-  scene.add(knit);
-  const swatchGeo = new T.PlaneGeometry(2.0, 1.4, 40, 28);
-  swatchGeo.rotateX(-Math.PI / 2);
-  const verts = swatchGeo.attributes.position!;
-  for (let i = 0; i < verts.count; i++) {
-    const x = verts.getX(i),
-      z = verts.getZ(i);
-    verts.setY(i, 0.28 * (0.7 - z) + 0.06 * Math.sin(x * 3 + z));
-  }
-  swatchGeo.computeVertexNormals();
-  const swatch = mesh(swatchGeo, clothMat, knit);
-  swatch.rotation.y = 0.25;
   // The sewn project has continuous stitch UVs across the body and sleeves.
   const points = [
     [-0.8, -1.08],
@@ -624,7 +591,8 @@ export function createWorkbench(host: HTMLElement) {
   sweater.rotation.x = -Math.PI / 2;
   sweater.position.set(0.13, 0.11, 0.08);
   sweater.visible = false;
-  let lesson = 0,
+  let repeat = 0,
+    lesson = 0,
     step = 0,
     progress = 0,
     started = performance.now(),
@@ -688,11 +656,7 @@ export function createWorkbench(host: HTMLElement) {
   new ResizeObserver(resize).observe(host);
   resize();
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const localTip = v(0, 0, 0),
-    ldir = v(-0.89, -0.14, 0.55).normalize(),
-    rdir = v(0.87, -0.15, 0.66).normalize();
-  let strandFrame = "",
-    previousView = "";
+  let previousView = "";
   function draw(now: number) {
     requestAnimationFrame(draw);
     if (document.hidden || host.clientWidth === 0) return;
@@ -710,246 +674,22 @@ export function createWorkbench(host: HTMLElement) {
     ].join("/");
     if (frame === previousView) return;
     previousView = frame;
-    const r = Math.max(6.6, 6.6 / (camera.aspect * 1.03)),
+    const distance = lesson === 0 || lesson === 6 ? 5.2 : 4.4;
+    const r = Math.max(distance, distance / (camera.aspect * 1.03)),
       elev = 1.03 + pitch;
     camera.position.set(
       Math.sin(yaw) * r * Math.cos(elev),
       r * Math.sin(elev),
-      Math.cos(yaw) * r * Math.cos(elev) + 0.26,
+      Math.cos(yaw) * r * Math.cos(elev) + 0.14,
     );
-    camera.lookAt(0, 0.18, 0.05);
-    const pulse = Math.sin(Math.PI * phase) ** 2;
-    const float = 0;
-    left.position.set(0.38, 0.84 + float, -0.32);
-    left.quaternion.setFromUnitVectors(up, ldir);
-    right.position.set(-0.31, 0.79 + float, -0.19);
-    const purl = lesson === 3;
-    const purlDirection = purl ? -1 : 1;
-    localTip.copy(left.position).addScaledVector(ldir, 0.66);
-    // Four stable poses let the player slow or reverse a single hand movement.
-    const rest = localTip.clone().add(v(0.23, -0.04, 0.35 * purlDirection));
-    const inserted = localTip
-      .clone()
-      .add(v(-0.24, 0.006, -0.19 * purlDirection));
-    const drawThrough = localTip
-      .clone()
-      .add(v(0.13, 0.08, 0.23 * purlDirection));
-
-    if (lesson === 0) {
-      right.position.x += pulse * ([0.33, 0.16, 0.42, 0.2][step % 4] ?? 0);
-      right.position.y += pulse * 0.18;
-    } else if (lesson === 5) {
-      right.position.set(-0.42, 0.84, 0.03);
-      if (step > 0)
-        left.position.addScaledVector(
-          v(-0.29, 0.21, 0.21),
-          step === 1 ? ease : 1,
-        );
-    } else {
-      if (step === 0) right.position.copy(rest).lerp(inserted, ease);
-      if (step === 1) right.position.copy(inserted);
-      if (step === 2) right.position.copy(inserted).lerp(drawThrough, ease);
-      if (step === 3)
-        right.position
-          .copy(drawThrough)
-          .lerp(
-            lesson === 1
-              ? left.position.clone().add(v(-0.12, 0.04, 0.04))
-              : rest,
-            ease,
-          );
-    }
-    right.quaternion.setFromUnitVectors(
-      up,
-      rdir
-        .clone()
-        .add(v(0, pulse * 0.05, 0))
-        .normalize(),
-    );
-    const n =
-      lesson <= 0
-        ? 0
-        : lesson === 1
-          ? Math.max(1, Math.floor(progress * 24))
-          : Math.min(14, 5 + Math.floor(progress * 13));
-    leftLoops.count = n;
-    for (let i = 0; i < n; i++) {
-      object.position.copy(localTip).addScaledVector(ldir, 0.1 + i * 0.115);
-      object.scale.set(1, 1.25, 1);
-      object.quaternion.setFromUnitVectors(v(0, 0, 1), ldir);
-      object.updateMatrix();
-      leftLoops.setMatrixAt(i, object.matrix);
-    }
-    leftLoops.instanceMatrix.needsUpdate = true;
-    knot.visible = lesson === 0;
-    bight.visible = lesson === 0 && step > 0;
-    active.visible = lesson > 0 && step > 0;
-    active.position.copy(right.position).addScaledVector(rdir, 0.42);
-    active.quaternion.setFromUnitVectors(v(0, 0, 1), rdir);
-    const newColor = lesson === 4 && step >= 1;
-    active.material = newColor ? ivory : red;
-    liveYarn.material = newColor ? ivory : red;
-    if (lesson === 1 && step === 3) {
-      active.position.lerp(
-        left.position.clone().addScaledVector(ldir, 0.43),
-        ease,
-      );
-      active.quaternion.slerp(
-        left.quaternion
-          .clone()
-          .multiply(
-            new T.Quaternion().setFromAxisAngle(v(1, 0, 0), Math.PI / 2),
-          ),
-        ease,
-      );
-    }
-    lifted.visible =
-      lesson === 5 || (step === 3 && (lesson === 2 || lesson === 3));
-    if (lesson === 5) {
-      active.visible = true;
-      lifted.position.copy(right.position).addScaledVector(rdir, 0.73);
-      const top = right.position
-        .clone()
-        .addScaledVector(rdir, 0.42)
-        .add(v(0, 0.27, 0));
-      const released = right.position
-        .clone()
-        .addScaledVector(rdir, -0.11)
-        .add(v(-0.03, 0.04, 0));
-      if (step === 1) lifted.position.lerp(top, ease);
-      if (step === 2) lifted.position.copy(top).lerp(released, ease);
-      if (step === 3)
-        lifted.position
-          .copy(released)
-          .addScaledVector(v(-0.05, -0.38, 0.12), ease);
-      lifted.scale.set(
-        1,
-        1 + (step === 1 ? ease : step === 2 ? 1 - ease : 0) * 1.3,
-        1,
-      );
-      lifted.quaternion.copy(active.quaternion);
-    } else {
-      lifted.position
-        .copy(localTip)
-        .lerp(left.position.clone().addScaledVector(ldir, -0.14), ease);
-      lifted.position.y -= 0.2 * ease * ease;
-      lifted.quaternion.setFromUnitVectors(v(0, 0, 1), ldir);
-      lifted.scale.setScalar(1);
-    }
-    const key = [
-      lesson,
-      step,
-      Math.round(ease * 32),
-      Math.round(pulse * 12),
-    ].join("-");
-    if (key !== strandFrame) {
-      strandFrame = key;
-      const spool = v(-0.16, 0.47, 0);
-      if (lesson === 0) {
-        // The crossing remains pinched below a bight drawn through the first ring.
-        const center = v(0.12, 0.84, 0.42);
-        if (step >= 2)
-          center.lerp(
-            localTip.clone().add(v(0, -0.17, 0.03)),
-            step === 2 ? ease : 1,
-          );
-        const size = step < 2 ? 0.36 : step === 2 ? 0.36 - 0.26 * ease : 0.1;
-        const ringStart = step === 0 ? -0.25 + ease * 0.25 : 0;
-        const arc = step === 0 ? 4.3 + ease * 2.35 : 6.65;
-        const ring: T.Vector3[] = [];
-        for (let i = 0; i <= 36; i++) {
-          const a = ringStart + (i / 36) * arc;
-          ring.push(
-            center
-              .clone()
-              .add(
-                v(Math.sin(a) * size, Math.sin(a) * 0.045, Math.cos(a) * size),
-              ),
-          );
-        }
-        const end = ring[ring.length - 1]!;
-        ring.push(
-          end.clone().add(v(0.2, -0.08, 0.22)),
-          end.clone().add(v(0.36, -0.3, 0.52)),
-          end.clone().add(v(0.66, -0.42, 0.51)),
-        );
-        knot.geometry.dispose();
-        knot.geometry = tubeGeo(ring, 0.039, 66);
-        const width = step === 3 ? 0.18 - 0.085 * ease : 0.18;
-        const reach = step === 1 ? 0.06 + 0.32 * ease : 0.38;
-        const base = center.clone().add(v(0, 0.01, size * 0.86));
-        const hoop: T.Vector3[] = [];
-        for (let j = 0; j <= 32; j++) {
-          const a = (j / 32) * tau;
-          hoop.push(
-            base
-              .clone()
-              .add(
-                v(
-                  Math.sin(a) * width,
-                  -Math.cos(a) * reach * 0.5 + reach * 0.5,
-                  -Math.sin(a * 0.5) * 0.24,
-                ),
-              ),
-          );
-        }
-        bight.geometry.dispose();
-        bight.geometry = tubeGeo(hoop, 0.033, 48);
-        liveYarn.geometry.dispose();
-        liveYarn.geometry = tubeGeo(
-          [
-            spool,
-            spool.clone().add(v(-0.14, -0.1, 0.14)),
-            center.clone().add(v(-size * 0.86, 0, size * 0.93)),
-            ring[0]!,
-          ],
-          0.036,
-        );
-      } else {
-        const stitch = localTip,
-          wrap = right.position.clone().addScaledVector(rdir, 0.46);
-        const across = v(0, 1, 0).cross(rdir).normalize();
-        const above = rdir.clone().cross(across).normalize();
-        const yarnPath = [
-          spool,
-          spool.clone().add(v(-0.18, -0.12, lesson === 3 ? 0.36 : -0.18)),
-        ];
-        if (step === 1 || step === 2) {
-          const sweep = step === 1 ? 0.25 + ease * 0.75 : 1;
-          for (let j = 0; j <= 24; j++) {
-            const t = (j / 24) * sweep * tau;
-            yarnPath.push(
-              wrap
-                .clone()
-                .addScaledVector(across, Math.cos(t) * 0.12)
-                .addScaledVector(above, Math.sin(t) * 0.12)
-                .addScaledVector(rdir, t * 0.015),
-            );
-          }
-        }
-        yarnPath.push(stitch);
-        liveYarn.geometry.dispose();
-        liveYarn.geometry = tubeGeo(yarnPath, 0.033, 52);
-      }
-    }
+    camera.lookAt(-0.1, 0.48, 0.06);
+    drawKnitting(lesson, step, ease, repeat, progress);
     const done = progress >= 1;
     sweater.visible = done || lesson === 6;
     if (sweater.visible) {
       sweater.scale.setScalar(done ? 1.03 : 0.78);
       sweater.position.z = done ? 0.1 : 0.53;
     }
-    knit.visible = lesson >= 2 && lesson < 6;
-    knit.position.copy(localTip).add(v(-0.72, -0.56, 0.69));
-    knit.scale.set(0.74 + progress * 0.56, 1, 0.32 + progress * 0.82);
-    if (lesson === 4 && step === 0) swatch.rotation.y = 0.25 + Math.PI * ease;
-    else swatch.rotation.y = 0.25;
-    left.visible =
-      right.visible =
-      working.visible =
-      liveYarn.visible =
-      tail.visible =
-        !done && lesson < 6;
-    ivoryTail.visible = !done && newColor;
     sewingYarn.visible = darning.visible = lesson === 6 && !done;
     if (darning.visible) {
       // Follow each join in turn, dipping the tapestry point below both edges.
@@ -989,8 +729,9 @@ export function createWorkbench(host: HTMLElement) {
       nextLesson: number,
       nextStep: number,
       nextProgress: number,
-      _action: string,
+      nextRepeat: number,
     ) {
+      repeat = nextRepeat;
       lesson = nextLesson;
       step = nextStep;
       progress = clamp(nextProgress, 0, 1);

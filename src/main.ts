@@ -189,7 +189,7 @@ function render() {
     { i, step, rep } = locate(n),
     l = lessons[i]!,
     s = l.steps[step]!;
-  scene?.update(i, step, done ? 1 : n / total, s.action);
+  scene?.update(i, step, done ? 1 : n / total, rep);
   get("lessonnum").textContent = done
     ? "PROJECT COMPLETE"
     : (practice === null ? "LESSON " : "PRACTICE ") +
